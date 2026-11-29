@@ -3,6 +3,7 @@ extern crate time;
 use crate::os::Locale;
 use std::fmt;
 
+/// A time of day, to the minute, for a [`Schedule::Custom`](crate::Schedule::Custom).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Time {
     inner: time::Time,
@@ -26,6 +27,7 @@ impl Time {
         Ok(Time { inner })
     }
 
+    /// Parses 12-hour (`7:45pm`, `7pm`) or 24-hour (`19:45`, `19`) times.
     pub fn parse(value: &String) -> Result<Time, String> {
         let mut time = time::Time::parse(value.to_uppercase(), "%-I:%M%P");
         if time.is_err() {
@@ -44,6 +46,7 @@ impl Time {
         }
     }
 
+    /// Builds a time from an `(hour, minute)` pair, with hours from 0 to 23.
     pub fn from_tuple(tuple: (u8, u8)) -> Result<Time, String> {
         match time::Time::try_from_hms(tuple.0, tuple.1, 0) {
             Ok(time) => Time::new(time),
@@ -51,6 +54,7 @@ impl Time {
         }
     }
 
+    /// The `(hour, minute)` pair, with hours from 0 to 23.
     pub fn tuple(&self) -> (u8, u8) {
         (self.inner.hour(), self.inner.minute())
     }

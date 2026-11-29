@@ -186,23 +186,21 @@ changes the schedule and color temperature preference,
 and then toggles the feature back on:
 
 ```rust
-extern crate nightlight;
-
 use nightlight::{NightLight, Schedule};
 
-fn main() {
+fn main() -> Result<(), String> {
     let night_light = NightLight::new();
 
-    if night_light.status().is_on() {
-        night_light.off().unwrap(),
+    if night_light.status()?.is_on() {
+        night_light.off()?;
     }
 
     println!("Setting schedule and temperature...");
-    night_light.set_schedule(Schedule::SunsetToSunrise).unwrap();
-    night_light.set_temp(70).unwrap();
+    night_light.set_schedule(Schedule::SunsetToSunrise)?;
+    night_light.set_temp(70)?;
 
     println!("Turning Night Shift on...");
-    night_light.on().unwrap();
+    night_light.on()
 }
 ```
 
@@ -217,7 +215,7 @@ fn main() {
 - [X] API improvements
 - [X] Other release mechanisms (like `brew`)
 - [ ] Consider command outputs: concise, human-readable, machine-parsable.
-- [ ] Full lib documentation
+- [X] Full lib documentation
 - [ ] Test coverage of schedule/time parsing.
 - [ ] Tests that use fake/stub ObjC library.
 - [ ] Support for "Automatically adjust brightness" feature.
