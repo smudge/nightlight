@@ -216,7 +216,7 @@ fn main() -> Result<(), String> {
 - [X] Other release mechanisms (like `brew`)
 - [ ] Consider command outputs: concise, human-readable, machine-parsable.
 - [X] Full lib documentation
-- [ ] Test coverage of schedule/time parsing.
+- [X] Test coverage of schedule/time parsing.
 - [ ] Tests that use fake/stub ObjC library.
 - [ ] Support for "Automatically adjust brightness" feature.
 - [X] Linux support (GNOME, KDE Plasma, Noctalia, hyprsunset)
