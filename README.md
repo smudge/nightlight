@@ -178,7 +178,7 @@ nightlight schedule off
 In addition to a CLI, `nightlight` can be pulled-in as a dependency for other Rust crates:
 
 ```
-nightlight = "1.2.0"
+nightlight = "1.2.1"
 ```
 
 Here's an example `fn` that toggles Night Shift off,

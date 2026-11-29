@@ -1,6 +1,6 @@
 [package]
 name = "nightlight"
-version = "1.2.0"
+version = "1.2.1"
 authors = ["smudge <nathan@ngriffith.com>"]
 edition = "2024"
 categories = ["command-line-utilities", "os::macos-apis", "os::linux-apis"]
