@@ -31,21 +31,9 @@ impl Time {
 
     /// Parses 12-hour (`7:45pm`, `7pm`) or 24-hour (`19:45`, `19`) times.
     pub fn parse(value: &String) -> Result<Time, String> {
-        let mut time = time::Time::parse(value.to_uppercase(), "%-I:%M%P");
-        if time.is_err() {
-            time = time::Time::parse(value.to_uppercase(), "%-I%P");
-        }
-        if time.is_err() {
-            time = time::Time::parse(value, "%-H:%M");
-        }
-        if time.is_err() {
-            time = time::Time::parse(value, "%-H");
-        }
-
-        match time {
-            Ok(time) => Time::new(time),
-            Err(_) => Err(format!("Invalid string value '{}'", value)),
-        }
+        parse_tuple(value)
+            .ok_or_else(|| format!("Invalid string value '{}'", value))
+            .and_then(Time::from_tuple)
     }
 
     /// Builds a time from an `(hour, minute)` pair, with hours from 0 to 23.
@@ -59,6 +47,33 @@ impl Time {
     /// The `(hour, minute)` pair, with hours from 0 to 23.
     pub fn tuple(&self) -> (u8, u8) {
         (self.inner.hour(), self.inner.minute())
+    }
+}
+
+fn parse_tuple(value: &str) -> Option<(u8, u8)> {
+    let value = value.to_ascii_lowercase();
+    let (clock, pm) = match (value.strip_suffix("am"), value.strip_suffix("pm")) {
+        (Some(clock), _) => (clock.trim_end(), Some(false)),
+        (_, Some(clock)) => (clock.trim_end(), Some(true)),
+        _ => (value.as_str(), None),
+    };
+    let (hour, minute) = match clock.split_once(':') {
+        Some((hour, minute)) if minute.len() == 2 => (number(hour)?, number(minute)?),
+        Some(_) => return None,
+        None => (number(clock)?, 0),
+    };
+    let hour = match pm {
+        None => hour,
+        Some(pm) if (1..=12).contains(&hour) => hour % 12 + if pm { 12 } else { 0 },
+        Some(_) => return None,
+    };
+    (hour < 24 && minute < 60).then_some((hour, minute))
+}
+
+fn number(digits: &str) -> Option<u8> {
+    match (1..=2).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit()) {
+        true => digits.parse().ok(),
+        false => None,
     }
 }
 
@@ -107,6 +122,28 @@ mod tests {
         for value in ["", "abc", "24:00", " 7pm"] {
             assert_eq!(parse(value), invalid(value));
         }
+    }
+
+    #[test]
+    fn rejects_trailing_or_partial_input() {
+        for value in [
+            "12:60", "7:5", "7:", ":30", "7:45:00", "7:45p", "7:45pmx", "+7", "7:+5", "007",
+        ] {
+            assert_eq!(parse(value), invalid(value));
+        }
+    }
+
+    #[test]
+    fn rejects_out_of_range_12_hour_times() {
+        for value in ["0am", "0:30pm", "13pm", "19:45pm"] {
+            assert_eq!(parse(value), invalid(value));
+        }
+    }
+
+    #[test]
+    fn allows_a_space_before_am_or_pm() {
+        assert_eq!(parse("7:45 pm"), Ok((19, 45)));
+        assert_eq!(parse("7 AM"), Ok((7, 0)));
     }
 
     #[test]
