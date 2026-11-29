@@ -1,7 +1,7 @@
 use super::command::{Runner, System};
-use crate::kelvin;
 use super::transaction::{self, Store};
 use crate::backend::Backend;
+use crate::kelvin;
 use crate::{Schedule, Status, Time};
 
 const ACTIVE: &str = "kwinrc/NightColor/Active";
@@ -44,7 +44,9 @@ impl<R: Runner> Store for KConfig<R> {
         self.runner
             .run(
                 "kwriteconfig6",
-                &["--file", file, "--group", group, "--key", key, "--notify", value],
+                &[
+                    "--file", file, "--group", group, "--key", key, "--notify", value,
+                ],
             )
             .map(|_| ())
     }
@@ -54,7 +56,9 @@ impl<R: Runner> Store for KConfig<R> {
         self.runner
             .run(
                 "kwriteconfig6",
-                &["--file", file, "--group", group, "--key", key, "--notify", "--delete"],
+                &[
+                    "--file", file, "--group", group, "--key", key, "--notify", "--delete",
+                ],
             )
             .map(|_| ())
     }
@@ -124,7 +128,10 @@ fn night_time(time: Time) -> String {
 
 impl<S: Store> Kde<S> {
     fn value(&self, key: &str, default: &str) -> Result<String, String> {
-        Ok(self.config.read(key)?.unwrap_or_else(|| default.to_string()))
+        Ok(self
+            .config
+            .read(key)?
+            .unwrap_or_else(|| default.to_string()))
     }
 
     fn active(&self) -> Result<bool, String> {
@@ -204,11 +211,9 @@ impl<S: Store> Backend for Kde<S> {
                 };
                 vec![(MODE, mode.into()), on]
             }
-            (Schedule::SunsetToSunrise, Schema::NightTime) => vec![
-                (SOURCE, "Location".into()),
-                (MODE, "DarkLight".into()),
-                on,
-            ],
+            (Schedule::SunsetToSunrise, Schema::NightTime) => {
+                vec![(SOURCE, "Location".into()), (MODE, "DarkLight".into()), on]
+            }
             (Schedule::Custom(from, to), Schema::Legacy) => vec![
                 (EVENING, legacy_time(from)),
                 (MORNING, legacy_time(to)),
@@ -288,7 +293,8 @@ mod tests {
     #[test]
     fn legacy_custom_schedules_use_kwin_timings() {
         let kde = kde(Schema::Legacy, &[]);
-        kde.set_schedule(Schedule::Custom(time(19, 45), time(6, 30))).unwrap();
+        kde.set_schedule(Schedule::Custom(time(19, 45), time(6, 30)))
+            .unwrap();
         assert_eq!(kde.config.get(EVENING).unwrap(), "1945");
         assert_eq!(kde.config.get(MORNING).unwrap(), "0630");
         assert_eq!(kde.config.get(MODE).unwrap(), "Times");
@@ -298,7 +304,8 @@ mod tests {
     #[test]
     fn knighttime_custom_schedules_use_knighttimerc() {
         let kde = kde(Schema::NightTime, &[(MODE, "Constant")]);
-        kde.set_schedule(Schedule::Custom(time(19, 45), time(6, 30))).unwrap();
+        kde.set_schedule(Schedule::Custom(time(19, 45), time(6, 30)))
+            .unwrap();
         assert_eq!(kde.config.get(SUNSET).unwrap(), "19:45:00");
         assert_eq!(kde.config.get(SUNRISE).unwrap(), "06:30:00");
         assert_eq!(kde.config.get(SOURCE).unwrap(), "Times");
@@ -337,13 +344,23 @@ mod tests {
     fn failed_activation_rolls_back_the_schedule() {
         let mut kde = kde(Schema::NightTime, &[]);
         kde.config.rejected_key = Some(ACTIVE);
-        assert!(kde.set_schedule(Schedule::Custom(time(19, 45), time(6, 30))).is_err());
-        assert!(kde.config.values.borrow().is_empty(), "{:?}", kde.config.values);
+        assert!(
+            kde.set_schedule(Schedule::Custom(time(19, 45), time(6, 30)))
+                .is_err()
+        );
+        assert!(
+            kde.config.values.borrow().is_empty(),
+            "{:?}",
+            kde.config.values
+        );
     }
 
     #[test]
     fn strength_maps_onto_the_night_temperature() {
-        assert_eq!(kde(Schema::NightTime, &[]).kelvin(), Ok(Some(DEFAULT_NIGHT)));
+        assert_eq!(
+            kde(Schema::NightTime, &[]).kelvin(),
+            Ok(Some(DEFAULT_NIGHT))
+        );
         let kde = kde(Schema::NightTime, &[(NIGHT, "3000")]);
         assert_eq!(kde.strength(), Ok(100));
         assert_eq!(kde.kelvin(), Ok(Some(3000)));
@@ -405,11 +422,23 @@ mod tests {
     #[test]
     fn schema_follows_the_kwin_version() {
         let detect = |outputs| detect_schema(&runner(outputs));
-        assert_eq!(detect(vec![("kwin_wayland", Ok("kwin 6.4.5"))]), Schema::Legacy);
-        assert_eq!(detect(vec![("kwin_wayland", Ok("kwin 6.5.0"))]), Schema::NightTime);
-        assert_eq!(detect(vec![("kwin_wayland", Ok("kwin_wayland 6.8.3"))]), Schema::NightTime);
+        assert_eq!(
+            detect(vec![("kwin_wayland", Ok("kwin 6.4.5"))]),
+            Schema::Legacy
+        );
+        assert_eq!(
+            detect(vec![("kwin_wayland", Ok("kwin 6.5.0"))]),
+            Schema::NightTime
+        );
+        assert_eq!(
+            detect(vec![("kwin_wayland", Ok("kwin_wayland 6.8.3"))]),
+            Schema::NightTime
+        );
         assert_eq!(detect(vec![("kwin_x11", Ok("kwin 6.3.6"))]), Schema::Legacy);
-        assert_eq!(detect(vec![("plasmashell", Ok("plasmashell 6.2.0"))]), Schema::Legacy);
+        assert_eq!(
+            detect(vec![("plasmashell", Ok("plasmashell 6.2.0"))]),
+            Schema::Legacy
+        );
         assert_eq!(detect(vec![]), Schema::NightTime);
     }
 }

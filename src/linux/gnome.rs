@@ -23,7 +23,9 @@ impl GSettings {
 
 impl<R: Runner> Store for GSettings<R> {
     fn read(&self, key: &str) -> Result<Option<String>, String> {
-        self.runner.run("gsettings", &["get", SCHEMA, key]).map(Some)
+        self.runner
+            .run("gsettings", &["get", SCHEMA, key])
+            .map(Some)
     }
 
     fn write(&self, key: &str, value: &str) -> Result<(), String> {
@@ -206,7 +208,12 @@ mod tests {
 
     #[test]
     fn invalid_custom_times_are_errors() {
-        let gnome = gnome(&[(ENABLED, "true"), (AUTOMATIC, "false"), (FROM, "24.0"), (TO, "6.0")]);
+        let gnome = gnome(&[
+            (ENABLED, "true"),
+            (AUTOMATIC, "false"),
+            (FROM, "24.0"),
+            (TO, "6.0"),
+        ]);
         assert!(gnome.schedule().is_err());
     }
 
@@ -301,6 +308,9 @@ mod tests {
                 output: Err("No such schema".into()),
             },
         };
-        assert_eq!(settings.write(TO, "6.0"), Err(format!("Unable to set {}", TO)));
+        assert_eq!(
+            settings.write(TO, "6.0"),
+            Err(format!("Unable to set {}", TO))
+        );
     }
 }

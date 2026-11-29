@@ -144,8 +144,8 @@ impl Backend for Unavailable {
 
 #[cfg(test)]
 mod tests {
-    use super::command::Runner;
     use super::Session;
+    use super::command::Runner;
     use std::collections::HashMap;
 
     struct FakeRunner {
@@ -177,18 +177,36 @@ mod tests {
 
     #[test]
     fn gnome_sessions_are_detected() {
-        assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "GNOME")], vec![]), Ok("gnome"));
-        assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "ubuntu:GNOME")], vec![]), Ok("gnome"));
-        assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "Pantheon")], vec![]), Ok("gnome"));
+        assert_eq!(
+            select(&[("XDG_CURRENT_DESKTOP", "GNOME")], vec![]),
+            Ok("gnome")
+        );
+        assert_eq!(
+            select(&[("XDG_CURRENT_DESKTOP", "ubuntu:GNOME")], vec![]),
+            Ok("gnome")
+        );
+        assert_eq!(
+            select(&[("XDG_CURRENT_DESKTOP", "Pantheon")], vec![]),
+            Ok("gnome")
+        );
     }
 
     #[test]
     fn running_noctalia_is_detected_on_any_other_compositor() {
         let probe = vec!["noctalia msg config-get nightlight.enabled"];
-        assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "niri")], probe.clone()), Ok("noctalia"));
-        assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "Hyprland")], probe.clone()), Ok("noctalia"));
+        assert_eq!(
+            select(&[("XDG_CURRENT_DESKTOP", "niri")], probe.clone()),
+            Ok("noctalia")
+        );
+        assert_eq!(
+            select(&[("XDG_CURRENT_DESKTOP", "Hyprland")], probe.clone()),
+            Ok("noctalia")
+        );
         assert_eq!(select(&[], probe.clone()), Ok("noctalia"));
-        assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "GNOME")], probe), Ok("gnome"));
+        assert_eq!(
+            select(&[("XDG_CURRENT_DESKTOP", "GNOME")], probe),
+            Ok("gnome")
+        );
         assert!(select(&[("XDG_CURRENT_DESKTOP", "niri")], vec![]).is_err());
     }
 
@@ -196,12 +214,16 @@ mod tests {
     fn kde_sessions_are_detected_unless_noctalia_runs_on_them() {
         assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "KDE")], vec![]), Ok("kde"));
         let noctalia = vec!["noctalia msg config-get nightlight.enabled"];
-        assert_eq!(select(&[("XDG_CURRENT_DESKTOP", "KDE")], noctalia), Ok("noctalia"));
+        assert_eq!(
+            select(&[("XDG_CURRENT_DESKTOP", "KDE")], noctalia),
+            Ok("noctalia")
+        );
     }
 
     #[test]
     fn listening_hyprsunset_is_detected_after_noctalia() {
-        let runtime = std::env::temp_dir().join(format!("nightlight-detect-{}", std::process::id()));
+        let runtime =
+            std::env::temp_dir().join(format!("nightlight-detect-{}", std::process::id()));
         let socket = runtime.join("hypr/sig/.hyprsunset.sock");
         std::fs::create_dir_all(socket.parent().unwrap()).unwrap();
         let _ = std::fs::remove_file(&socket);
@@ -226,18 +248,31 @@ mod tests {
     #[test]
     fn override_wins_and_is_validated() {
         assert_eq!(
-            select(&[("NIGHTLIGHT_BACKEND", "gnome"), ("XDG_CURRENT_DESKTOP", "niri")], vec![]),
+            select(
+                &[
+                    ("NIGHTLIGHT_BACKEND", "gnome"),
+                    ("XDG_CURRENT_DESKTOP", "niri")
+                ],
+                vec![]
+            ),
             Ok("gnome")
         );
         let error = select(&[("NIGHTLIGHT_BACKEND", "bogus")], vec![]).unwrap_err();
-        assert!(error.contains("Unknown night light backend 'bogus'"), "{}", error);
+        assert!(
+            error.contains("Unknown night light backend 'bogus'"),
+            "{}",
+            error
+        );
         assert!(error.contains("gnome"), "{}", error);
     }
 
     #[test]
     fn empty_override_is_ignored() {
         assert_eq!(
-            select(&[("NIGHTLIGHT_BACKEND", ""), ("XDG_CURRENT_DESKTOP", "GNOME")], vec![]),
+            select(
+                &[("NIGHTLIGHT_BACKEND", ""), ("XDG_CURRENT_DESKTOP", "GNOME")],
+                vec![]
+            ),
             Ok("gnome")
         );
     }

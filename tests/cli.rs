@@ -68,7 +68,12 @@ fn invalid_command_uses_json_errors_when_requested() {
         assert_eq!(output.status.code(), Some(1), "{:?}", arguments);
         let error: serde_json::Value = serde_json::from_slice(&output.stderr).unwrap();
         assert_eq!(error["ok"], false);
-        assert!(error["error"].as_str().unwrap().contains("Invalid arguments"));
+        assert!(
+            error["error"]
+                .as_str()
+                .unwrap()
+                .contains("Invalid arguments")
+        );
         assert!(output.stdout.is_empty());
     }
 }
@@ -85,10 +90,7 @@ fn help_includes_global_json() {
 
 #[test]
 fn global_json_help_is_valid_json() {
-    for arguments in [
-        &["--json", "--help"][..],
-        &["--help", "--json"][..],
-    ] {
+    for arguments in [&["--json", "--help"][..], &["--help", "--json"][..]] {
         let output = Command::new(env!("CARGO_BIN_EXE_nightlight"))
             .args(arguments)
             .output()
@@ -96,7 +98,12 @@ fn global_json_help_is_valid_json() {
         assert!(output.status.success());
         let response: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
         assert_eq!(response["ok"], true);
-        assert!(response["help"].as_str().unwrap().contains("Available Commands"));
+        assert!(
+            response["help"]
+                .as_str()
+                .unwrap()
+                .contains("Available Commands")
+        );
     }
 }
 
@@ -111,7 +118,11 @@ fn unknown_backend_override_is_reported() {
     assert_eq!(output.status.code(), Some(1));
     let error: serde_json::Value = serde_json::from_slice(&output.stderr).unwrap();
     let message = error["error"].as_str().unwrap();
-    assert!(message.contains("Unknown night light backend 'bogus'"), "{}", message);
+    assert!(
+        message.contains("Unknown night light backend 'bogus'"),
+        "{}",
+        message
+    );
 }
 
 #[test]
@@ -123,5 +134,10 @@ fn invalid_temperature_input_returns_json_without_a_backend() {
     assert_eq!(output.status.code(), Some(1));
     let error: serde_json::Value = serde_json::from_slice(&output.stderr).unwrap();
     assert_eq!(error["ok"], false);
-    assert!(error["error"].as_str().unwrap().contains("Color temperature"));
+    assert!(
+        error["error"]
+            .as_str()
+            .unwrap()
+            .contains("Color temperature")
+    );
 }

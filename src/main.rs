@@ -1,5 +1,5 @@
 use nightlight::{NightLight, Schedule, Status, Time};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::env::args;
 use std::process::exit;
 
@@ -28,10 +28,7 @@ enum CommandOutput {
     Status(Status, Option<Schedule>),
     Schedule(Schedule),
     Temperature { strength: i32, kelvin: Option<u32> },
-    Applied {
-        command: &'static str,
-        value: Value,
-    },
+    Applied { command: &'static str, value: Value },
 }
 
 #[cfg(target_os = "linux")]
@@ -85,7 +82,11 @@ fn parse_global_options<'a>(args: &[&'a str]) -> (OutputFormat, Vec<&'a str>) {
         true => OutputFormat::Json,
         false => OutputFormat::Text,
     };
-    let command = args.iter().copied().filter(|arg| *arg != "--json").collect();
+    let command = args
+        .iter()
+        .copied()
+        .filter(|arg| *arg != "--json")
+        .collect();
     (format, command)
 }
 
@@ -102,7 +103,10 @@ fn parse_command<'a>(args: &[&'a str], program: &str) -> Result<Command<'a>, Str
         ["schedule", from, to] => Ok(Command::ScheduleCustom(from, to)),
         ["temp"] => Ok(Command::Temperature),
         ["temp", value] => Ok(Command::SetTemperature(value)),
-        _ => Err(format!("Invalid arguments. Run '{} --help' for usage.", program)),
+        _ => Err(format!(
+            "Invalid arguments. Run '{} --help' for usage.",
+            program
+        )),
     }
 }
 
@@ -217,20 +221,24 @@ fn execute(command: Command<'_>) -> Result<CommandOutput, String> {
             let status = client.status()?;
             Ok(CommandOutput::Status(status, schedule))
         }
-        Command::Schedule => {
-            Ok(CommandOutput::Schedule(NightLight::new().get_schedule()?))
-        }
+        Command::Schedule => Ok(CommandOutput::Schedule(NightLight::new().get_schedule()?)),
         Command::ScheduleStart => {
             let schedule = Schedule::SunsetToSunrise;
             let value = schedule_value(&schedule);
             NightLight::new().set_schedule(schedule)?;
-            Ok(CommandOutput::Applied { command: "schedule", value })
+            Ok(CommandOutput::Applied {
+                command: "schedule",
+                value,
+            })
         }
         Command::ScheduleStop => {
             let schedule = Schedule::Off;
             let value = schedule_value(&schedule);
             NightLight::new().set_schedule(schedule)?;
-            Ok(CommandOutput::Applied { command: "schedule", value })
+            Ok(CommandOutput::Applied {
+                command: "schedule",
+                value,
+            })
         }
         Command::ScheduleCustom(from, to) => {
             let from = Time::parse(&from.to_string())?;
@@ -238,7 +246,10 @@ fn execute(command: Command<'_>) -> Result<CommandOutput, String> {
             let schedule = Schedule::Custom(from, to);
             let value = schedule_value(&schedule);
             NightLight::new().set_schedule(schedule)?;
-            Ok(CommandOutput::Applied { command: "schedule", value })
+            Ok(CommandOutput::Applied {
+                command: "schedule",
+                value,
+            })
         }
         Command::Temperature => {
             let client = NightLight::new();
@@ -295,7 +306,8 @@ fn temp_userinput(input: String) -> i32 {
                     {
                         -1
                     } else {
-                        (((KELVIN_UPPER - kelvin_input) / (KELVIN_UPPER - KELVIN_LOWER)) * 100.0) as i32
+                        (((KELVIN_UPPER - kelvin_input) / (KELVIN_UPPER - KELVIN_LOWER)) * 100.0)
+                            as i32
                     }
                 }
                 None => -1,
@@ -320,21 +332,32 @@ mod tests {
         ] {
             let (format, arguments) = parse_global_options(args);
             assert_eq!(format, OutputFormat::Json);
-            assert!(matches!(parse_command(&arguments, "nightlight"),
-                Ok(Command::ScheduleCustom("7:30", "21:00"))));
+            assert!(matches!(
+                parse_command(&arguments, "nightlight"),
+                Ok(Command::ScheduleCustom("7:30", "21:00"))
+            ));
         }
         let (format, arguments) = parse_global_options(&["status"]);
         assert_eq!(format, OutputFormat::Text);
-        assert!(matches!(parse_command(&arguments, "nightlight"), Ok(Command::Status)));
+        assert!(matches!(
+            parse_command(&arguments, "nightlight"),
+            Ok(Command::Status)
+        ));
     }
 
     #[test]
     fn global_format_applies_to_all_command_shapes() {
         for args in [
-            &["on"][..], &["off"][..], &["toggle"][..], &["status"][..],
-            &["schedule"][..], &["schedule", "start"][..],
-            &["schedule", "stop"][..], &["temp"][..],
-            &["temp", "70"][..], &["help"][..],
+            &["on"][..],
+            &["off"][..],
+            &["toggle"][..],
+            &["status"][..],
+            &["schedule"][..],
+            &["schedule", "start"][..],
+            &["schedule", "stop"][..],
+            &["temp"][..],
+            &["temp", "70"][..],
+            &["help"][..],
         ] {
             let mut input = args.to_vec();
             input.push("--json");
@@ -347,11 +370,17 @@ mod tests {
     #[test]
     fn json_output_for_status_and_schedules() {
         assert_eq!(
-            output_value(&CommandOutput::Status(Status::Off, Some(Schedule::Off)), "nightlight"),
+            output_value(
+                &CommandOutput::Status(Status::Off, Some(Schedule::Off)),
+                "nightlight"
+            ),
             json!({"status":"off","schedule":{"type":"off"}})
         );
         assert_eq!(
-            output_value(&CommandOutput::Status(Status::On, Some(Schedule::SunsetToSunrise)), "nightlight"),
+            output_value(
+                &CommandOutput::Status(Status::On, Some(Schedule::SunsetToSunrise)),
+                "nightlight"
+            ),
             json!({"status":"on","schedule":{"type":"sunset-to-sunrise"}})
         );
         assert_eq!(
@@ -364,18 +393,33 @@ mod tests {
             Time::from_tuple((21, 30)).unwrap(),
         );
         assert_eq!(
-            output_value(&CommandOutput::Status(Status::Off, Some(schedule)), "nightlight"),
+            output_value(
+                &CommandOutput::Status(Status::Off, Some(schedule)),
+                "nightlight"
+            ),
             json!({
                 "status":"off",
                 "schedule":{"type":"custom","from":"07:05","to":"21:30"}
             })
         );
         assert_eq!(
-            output_value(&CommandOutput::Temperature { strength: 75, kelvin: None }, "nightlight"),
+            output_value(
+                &CommandOutput::Temperature {
+                    strength: 75,
+                    kelvin: None
+                },
+                "nightlight"
+            ),
             json!({"temperature":75})
         );
         assert_eq!(
-            output_value(&CommandOutput::Temperature { strength: 75, kelvin: Some(4125) }, "nightlight"),
+            output_value(
+                &CommandOutput::Temperature {
+                    strength: 75,
+                    kelvin: Some(4125)
+                },
+                "nightlight"
+            ),
             json!({"temperature":75,"kelvin":4125})
         );
     }
@@ -386,7 +430,10 @@ mod tests {
         assert_eq!(status_text(&Status::On, &sunset), "on until sunrise");
         assert_eq!(status_text(&Status::Off, &sunset), "off until sunset");
         assert_eq!(status_text(&Status::Off, &Some(Schedule::Off)), "off");
-        let (from, to) = (Time::from_tuple((20, 0)).unwrap(), Time::from_tuple((6, 30)).unwrap());
+        let (from, to) = (
+            Time::from_tuple((20, 0)).unwrap(),
+            Time::from_tuple((6, 30)).unwrap(),
+        );
         let (on, off) = (format!("on until {}", to), format!("off until {}", from));
         let custom = Some(Schedule::Custom(from, to));
         assert_eq!(status_text(&Status::On, &custom), on);
@@ -404,8 +451,12 @@ mod tests {
             json!({"ok":true,"command":"temp","value":{"temperature":70}})
         );
         assert!(format_output(&changed, OutputFormat::Text, "nightlight").is_none());
-        assert!(output_value(&CommandOutput::Help, "nightlight")["help"]
-            .as_str().unwrap().contains("--json"));
+        assert!(
+            output_value(&CommandOutput::Help, "nightlight")["help"]
+                .as_str()
+                .unwrap()
+                .contains("--json")
+        );
     }
 
     #[test]
