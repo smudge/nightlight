@@ -3,10 +3,14 @@ mod time;
 pub use self::time::Time;
 use std::fmt;
 
+/// When night light turns on and off automatically.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Schedule {
+    /// No schedule.
     Off,
+    /// On from the first time until the second.
     Custom(Time, Time),
+    /// On from sunset until sunrise.
     SunsetToSunrise,
 }
 

@@ -1,8 +1,11 @@
 use std::fmt;
 
+/// Whether night light is on or off.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
+    /// Night light is on.
     On,
+    /// Night light is off.
     Off,
 }
 
@@ -23,6 +26,7 @@ impl Status {
         }
     }
 
+    /// `true` if night light is on.
     pub fn as_bool(&self) -> bool {
         match self {
             Status::On => true,
@@ -30,10 +34,12 @@ impl Status {
         }
     }
 
+    /// Whether night light is on.
     pub fn is_on(&self) -> bool {
         self.as_bool()
     }
 
+    /// Whether night light is off.
     pub fn is_off(&self) -> bool {
         !self.as_bool()
     }

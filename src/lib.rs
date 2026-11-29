@@ -1,3 +1,30 @@
+//! Control Night Shift on macOS, and night light on Linux.
+//!
+//! On Linux, [`NightLight::new`] detects the backend that manages night light
+//! in the current session (GNOME, Noctalia, hyprsunset or KDE); see
+//! [`NightLight::with_backend`] to choose one explicitly.
+//!
+//! ```no_run
+//! use nightlight::{NightLight, Schedule};
+//!
+//! fn main() -> Result<(), String> {
+//!     let night_light = NightLight::new();
+//!
+//!     if night_light.status()?.is_on() {
+//!         night_light.off()?;
+//!     }
+//!
+//!     println!("Setting schedule and temperature...");
+//!     night_light.set_schedule(Schedule::SunsetToSunrise)?;
+//!     night_light.set_temp(70)?;
+//!
+//!     println!("Turning Night Shift on...");
+//!     night_light.on()
+//! }
+//! ```
+
+#![warn(missing_docs)]
+
 #[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
 #[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
 mod os;
@@ -11,6 +38,7 @@ use backend::Backend;
 pub use schedule::{Schedule, Time};
 pub use status::Status;
 
+/// A handle to the system's night light settings.
 pub struct NightLight {
     backend: Box<dyn Backend>,
 }
@@ -22,6 +50,8 @@ impl Default for NightLight {
 }
 
 impl NightLight {
+    /// Uses Night Shift on macOS, or the detected backend on Linux. Set
+    /// `NIGHTLIGHT_BACKEND` to skip detection.
     pub fn new() -> NightLight {
         NightLight {
             backend: os::backend(),
@@ -40,22 +70,30 @@ impl NightLight {
         self.backend.name()
     }
 
+    /// Turns night light on. On macOS this lasts until the next scheduled
+    /// stop; on Linux it enables night light on its schedule.
     pub fn on(&self) -> Result<(), String> {
         self.toggle(Status::On)
     }
 
+    /// Turns night light off. On macOS this lasts until the next scheduled
+    /// start; on Linux it disables night light.
     pub fn off(&self) -> Result<(), String> {
         self.toggle(Status::Off)
     }
 
+    /// Turns night light on or off, as with [`on`](Self::on) and [`off`](Self::off).
     pub fn toggle(&self, status: Status) -> Result<(), String> {
         self.backend.set_status(status)
     }
 
+    /// Changes the schedule. On macOS this doesn't affect the on/off status;
+    /// on Linux, [`Schedule::Off`] turns night light off.
     pub fn set_schedule(&self, schedule: Schedule) -> Result<(), String> {
         self.backend.set_schedule(schedule)
     }
 
+    /// The current schedule. Errors for backends without one (e.g. hyprsunset).
     pub fn get_schedule(&self) -> Result<Schedule, String> {
         self.backend.schedule()
     }
@@ -68,6 +106,8 @@ impl NightLight {
         }
     }
 
+    /// Sets the color temperature from 0 (coolest) to 100 (warmest), without
+    /// affecting the on/off status.
     pub fn set_temp(&self, temp: i32) -> Result<(), String> {
         if !(0..=100).contains(&temp) {
             return Err("Color temperature must be a number from 0 to 100.".to_string());
@@ -76,6 +116,7 @@ impl NightLight {
         self.backend.set_strength(temp)
     }
 
+    /// The color temperature from 0 (coolest) to 100 (warmest).
     pub fn get_temp(&self) -> Result<i32, String> {
         self.backend.strength()
     }
@@ -85,6 +126,7 @@ impl NightLight {
         self.backend.kelvin()
     }
 
+    /// Whether night light is currently on.
     pub fn status(&self) -> Result<Status, String> {
         self.backend.status()
     }
