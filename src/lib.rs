@@ -25,11 +25,11 @@
 
 #![warn(missing_docs)]
 
+mod backend;
+mod kelvin;
 #[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
 #[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
 mod os;
-mod backend;
-mod kelvin;
 mod schedule;
 mod status;
 
@@ -208,7 +208,12 @@ mod tests {
 
     fn night_light(backend: FakeBackend) -> (NightLight, Rc<FakeBackend>) {
         let backend = Rc::new(backend);
-        (NightLight { backend: Box::new(backend.clone()) }, backend)
+        (
+            NightLight {
+                backend: Box::new(backend.clone()),
+            },
+            backend,
+        )
     }
 
     #[test]

@@ -53,7 +53,10 @@ pub(crate) mod fake {
         pub fn with(values: &[(&str, &str)]) -> FakeStore {
             FakeStore {
                 values: RefCell::new(
-                    values.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+                    values
+                        .iter()
+                        .map(|(k, v)| (k.to_string(), v.to_string()))
+                        .collect(),
                 ),
                 ..Default::default()
             }
@@ -70,11 +73,15 @@ pub(crate) mod fake {
         }
 
         fn write(&self, key: &str, value: &str) -> Result<(), String> {
-            self.writes.borrow_mut().push((key.to_string(), value.to_string()));
+            self.writes
+                .borrow_mut()
+                .push((key.to_string(), value.to_string()));
             if self.rejected_key == Some(key) {
                 return Err(format!("Unable to set {}", key));
             }
-            self.values.borrow_mut().insert(key.to_string(), value.to_string());
+            self.values
+                .borrow_mut()
+                .insert(key.to_string(), value.to_string());
             Ok(())
         }
 
@@ -88,7 +95,7 @@ pub(crate) mod fake {
 #[cfg(test)]
 mod tests {
     use super::fake::FakeStore;
-    use super::{apply, Store};
+    use super::{Store, apply};
 
     #[test]
     fn applies_every_change_in_order() {
@@ -109,7 +116,10 @@ mod tests {
         assert_eq!(store.get("a").unwrap(), "1");
         assert_eq!(store.get("b").unwrap(), "2");
         assert_eq!(store.get("c").unwrap(), "3");
-        assert_eq!(store.writes.borrow().last().unwrap(), &("a".into(), "1".into()));
+        assert_eq!(
+            store.writes.borrow().last().unwrap(),
+            &("a".into(), "1".into())
+        );
     }
 
     #[test]
@@ -129,10 +139,19 @@ mod tests {
             ..FakeStore::with(&[("a", "1"), ("b", "2"), ("c", "3")])
         };
         apply(&store, &[("a", "1".into()), ("b", "20".into())]).unwrap();
-        assert_eq!(*store.writes.borrow(), vec![("b".to_string(), "20".to_string())]);
+        assert_eq!(
+            *store.writes.borrow(),
+            vec![("b".to_string(), "20".to_string())]
+        );
 
         store.writes.borrow_mut().clear();
-        assert!(apply(&store, &[("a", "10".into()), ("b", "20".into()), ("c", "30".into())]).is_err());
+        assert!(
+            apply(
+                &store,
+                &[("a", "10".into()), ("b", "20".into()), ("c", "30".into())]
+            )
+            .is_err()
+        );
         assert_eq!(
             *store.writes.borrow(),
             vec![

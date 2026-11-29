@@ -23,7 +23,8 @@ struct Session {
 
 impl Session {
     fn new(name: &str) -> Option<Session> {
-        let root = std::env::temp_dir().join(format!("nightlight-gnome-{}-{}", name, std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("nightlight-gnome-{}-{}", name, std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("schemas")).unwrap();
         fs::write(root.join("schemas/nightlight-test.gschema.xml"), SCHEMA).unwrap();
@@ -88,7 +89,9 @@ fn has_gsettings() -> bool {
 
 #[test]
 fn schedules_round_trip_through_gsettings() {
-    let Some(session) = Session::new("schedule") else { return };
+    let Some(session) = Session::new("schedule") else {
+        return;
+    };
 
     assert_eq!(session.run(&["status"])["status"], "off");
 
@@ -101,7 +104,10 @@ fn schedules_round_trip_through_gsettings() {
     assert_eq!(session.gsettings("night-light-schedule-from"), "19.75");
 
     session.run(&["schedule", "start"]);
-    assert_eq!(session.run(&["schedule"])["schedule"]["type"], "sunset-to-sunrise");
+    assert_eq!(
+        session.run(&["schedule"])["schedule"]["type"],
+        "sunset-to-sunrise"
+    );
 
     session.run(&["schedule", "stop"]);
     assert_eq!(session.run(&["status"])["schedule"]["type"], "off");
@@ -110,7 +116,9 @@ fn schedules_round_trip_through_gsettings() {
 
 #[test]
 fn temperature_and_toggle_go_through_gsettings() {
-    let Some(session) = Session::new("temp") else { return };
+    let Some(session) = Session::new("temp") else {
+        return;
+    };
 
     session.run(&["temp", "4750K"]);
     assert_eq!(session.gsettings("night-light-temperature"), "uint32 4750");
@@ -119,7 +127,12 @@ fn temperature_and_toggle_go_through_gsettings() {
     let mut command = Command::new("gsettings");
     session.configure(&mut command);
     command
-        .args(["set", "org.gnome.settings-daemon.plugins.color", "night-light-temperature", "2700"])
+        .args([
+            "set",
+            "org.gnome.settings-daemon.plugins.color",
+            "night-light-temperature",
+            "2700",
+        ])
         .status()
         .unwrap();
     assert_eq!(session.run(&["temp"])["kelvin"], 2700);

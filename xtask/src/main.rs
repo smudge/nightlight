@@ -1,6 +1,6 @@
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::{exit, Command};
+use std::process::{Command, exit};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -31,36 +31,66 @@ fn release(flags: &[&str]) -> Result<(), String> {
     if !output(&root, "git", &["status", "--porcelain"])?.is_empty() {
         return Err("the working tree has uncommitted changes".into());
     }
-    run(&root, "git", &["fetch", "--quiet", "--tags", "origin", "main"])?;
-    if output(&root, "git", &["rev-parse", "HEAD"])? != output(&root, "git", &["rev-parse", "origin/main"])? {
+    run(
+        &root,
+        "git",
+        &["fetch", "--quiet", "--tags", "origin", "main"],
+    )?;
+    if output(&root, "git", &["rev-parse", "HEAD"])?
+        != output(&root, "git", &["rev-parse", "origin/main"])?
+    {
         return Err("main isn't up to date with origin/main".into());
     }
     if output(&root, "git", &["tag", "--list", &tag])? == tag {
         return Err(format!("{} is already tagged", tag));
     }
-    if !output(&root, "git", &["ls-remote", "--tags", "origin", &format!("refs/tags/{}", tag)])?.is_empty() {
+    if !output(
+        &root,
+        "git",
+        &[
+            "ls-remote",
+            "--tags",
+            "origin",
+            &format!("refs/tags/{}", tag),
+        ],
+    )?
+    .is_empty()
+    {
         return Err(format!("{} is already tagged on origin", tag));
     }
 
     run(&root, "cargo", &["publish", "--locked", "--dry-run"])?;
     if dry_run {
-        println!("Dry run passed; `cargo release` would publish {} and push its tag.", tag);
+        println!(
+            "Dry run passed; `cargo release` would publish {} and push its tag.",
+            tag
+        );
         return Ok(());
     }
     if !yes && !confirm(&format!("Publish {} to crates.io and push its tag?", tag))? {
         return Err("cancelled".into());
     }
 
-    run(&root, "git", &["tag", "--annotate", &tag, "--message", &tag])?;
+    run(
+        &root,
+        "git",
+        &["tag", "--annotate", &tag, "--message", &tag],
+    )?;
     if let Err(error) = run(&root, "cargo", &["publish", "--locked"]) {
         let _ = run(&root, "git", &["tag", "--delete", &tag]);
         return Err(error);
     }
     run(&root, "git", &["push", "origin", &tag]).map_err(|error| {
-        format!("{} was published, but pushing its tag failed ({}); retry with `git push origin {}`", tag, error, tag)
+        format!(
+            "{} was published, but pushing its tag failed ({}); retry with `git push origin {}`",
+            tag, error, tag
+        )
     })?;
 
-    println!("Released {}. Publish the draft GitHub release once its binaries are attached.", tag);
+    println!(
+        "Released {}. Publish the draft GitHub release once its binaries are attached.",
+        tag
+    );
     Ok(())
 }
 

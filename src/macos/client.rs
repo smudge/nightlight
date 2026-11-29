@@ -1,7 +1,7 @@
 use crate::os::BlueLightStatus;
 use crate::schedule::Times;
 use objc::rc::StrongPtr;
-use objc::runtime::{Object, BOOL, YES};
+use objc::runtime::{BOOL, Object, YES};
 use objc::{class, msg_send, sel, sel_impl};
 use std::mem::MaybeUninit;
 use std::os::raw::{c_float, c_int};

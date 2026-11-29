@@ -38,7 +38,10 @@ impl Schedule {
             1 => Ok(Schedule::SunsetToSunrise),
             2 => {
                 let (from, to) = read_times()?;
-                Ok(Schedule::Custom(Time::from_tuple(from)?, Time::from_tuple(to)?))
+                Ok(Schedule::Custom(
+                    Time::from_tuple(from)?,
+                    Time::from_tuple(to)?,
+                ))
             }
             _ => Err("Unrecognized schedule type".to_string()),
         }

@@ -1,7 +1,7 @@
 use super::command::{Runner, System};
-use crate::kelvin;
 use super::transaction::{self, Store};
 use crate::backend::Backend;
+use crate::kelvin;
 use crate::{Schedule, Status, Time};
 
 const ENABLED: &str = "nightlight.enabled";
@@ -13,7 +13,9 @@ const SUNSET: &str = "location.sunset";
 const SUNRISE: &str = "location.sunrise";
 
 pub(crate) fn running(runner: &dyn Runner) -> bool {
-    runner.run("noctalia", &["msg", "config-get", ENABLED]).is_ok()
+    runner
+        .run("noctalia", &["msg", "config-get", ENABLED])
+        .is_ok()
 }
 
 pub(crate) struct NoctaliaConfig<R: Runner = System> {
@@ -217,16 +219,21 @@ mod tests {
         let noctalia = noctalia(&defaults());
         noctalia.set_status(Status::On).unwrap();
         assert_eq!(noctalia.status().unwrap(), Status::On);
-        assert_eq!(*noctalia.config.writes.borrow(), vec![(ENABLED.to_string(), "true".to_string())]);
+        assert_eq!(
+            *noctalia.config.writes.borrow(),
+            vec![(ENABLED.to_string(), "true".to_string())]
+        );
     }
 
     #[test]
     fn failed_enable_leaves_custom_times_unset() {
         let mut noctalia = noctalia(&defaults());
         noctalia.config.rejected_key = Some(ENABLED);
-        assert!(noctalia
-            .set_schedule(Schedule::Custom(time(20, 30), time(6, 0)))
-            .is_err());
+        assert!(
+            noctalia
+                .set_schedule(Schedule::Custom(time(20, 30), time(6, 0)))
+                .is_err()
+        );
         assert_eq!(noctalia.config.get(SUNSET), None);
         assert_eq!(noctalia.config.get(CUSTOM).unwrap(), "false");
     }
@@ -255,7 +262,9 @@ mod tests {
 
     impl Runner for FakeRunner {
         fn run(&self, program: &str, args: &[&str]) -> Result<String, String> {
-            self.calls.borrow_mut().push(format!("{} {}", program, args.join(" ")));
+            self.calls
+                .borrow_mut()
+                .push(format!("{} {}", program, args.join(" ")));
             self.output.clone()
         }
     }
@@ -285,9 +294,13 @@ mod tests {
 
     #[test]
     fn unset_paths_read_as_none_but_other_failures_are_errors() {
-        let unset = config(Err("noctalia msg config-get location.sunset failed: error: path not found: location.sunset"));
+        let unset = config(Err(
+            "noctalia msg config-get location.sunset failed: error: path not found: location.sunset",
+        ));
         assert_eq!(unset.read(SUNSET), Ok(None));
-        let down = config(Err("noctalia msg config-get nightlight.enabled failed: not running"));
+        let down = config(Err(
+            "noctalia msg config-get nightlight.enabled failed: not running",
+        ));
         assert!(down.read(ENABLED).is_err());
     }
 }

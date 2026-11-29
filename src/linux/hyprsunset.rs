@@ -1,5 +1,5 @@
-use crate::kelvin;
 use crate::backend::Backend;
+use crate::kelvin;
 use crate::{Schedule, Status};
 use std::io::{Read, Write};
 use std::net::Shutdown;
@@ -26,8 +26,12 @@ impl Socket for UnixSocket {
     fn send(&self, request: &str) -> Result<String, String> {
         let error = |error: std::io::Error| format!("Unable to reach hyprsunset: {}", error);
         let mut stream = UnixStream::connect(&self.path).map_err(error)?;
-        stream.set_read_timeout(Some(Duration::from_secs(2))).map_err(error)?;
-        stream.set_write_timeout(Some(Duration::from_secs(2))).map_err(error)?;
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .map_err(error)?;
+        stream
+            .set_write_timeout(Some(Duration::from_secs(2)))
+            .map_err(error)?;
         stream.write_all(request.as_bytes()).map_err(error)?;
         // hyprsunset holds the connection open until it reads EOF.
         stream.shutdown(Shutdown::Write).map_err(error)?;
@@ -41,7 +45,9 @@ pub(crate) fn socket_path(var: &dyn Fn(&str) -> Option<String>) -> PathBuf {
     let runtime = var("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            let uid = std::fs::metadata("/proc/self").map(|m| m.uid()).unwrap_or(0);
+            let uid = std::fs::metadata("/proc/self")
+                .map(|m| m.uid())
+                .unwrap_or(0);
             PathBuf::from(format!("/run/user/{}", uid))
         });
     let hypr = runtime.join("hypr");
@@ -206,8 +212,14 @@ mod tests {
 
     #[test]
     fn status_reflects_identity() {
-        assert_eq!(FakeHyprsunset::new(true, 4000, false).status(), Ok(Status::On));
-        assert_eq!(FakeHyprsunset::new(true, 4000, true).status(), Ok(Status::Off));
+        assert_eq!(
+            FakeHyprsunset::new(true, 4000, false).status(),
+            Ok(Status::On)
+        );
+        assert_eq!(
+            FakeHyprsunset::new(true, 4000, true).status(),
+            Ok(Status::Off)
+        );
     }
 
     #[test]
@@ -234,12 +246,14 @@ mod tests {
         assert!(error.contains("0.4.0"), "{}", error);
         assert!(hyprsunset.set_strength(50).is_err());
         assert!(!*hyprsunset.socket.identity.borrow());
-        assert!(!hyprsunset
-            .socket
-            .requests
-            .borrow()
-            .iter()
-            .any(|request| request.starts_with("identity")));
+        assert!(
+            !hyprsunset
+                .socket
+                .requests
+                .borrow()
+                .iter()
+                .any(|request| request.starts_with("identity"))
+        );
     }
 
     #[test]
@@ -261,7 +275,11 @@ mod tests {
         assert_eq!(hyprsunset.strength(), Ok(100));
 
         let off = FakeHyprsunset::new(true, 4000, true);
-        assert!(off.set_strength(100).unwrap_err().contains("turn night light on"));
+        assert!(
+            off.set_strength(100)
+                .unwrap_err()
+                .contains("turn night light on")
+        );
         assert_eq!(*off.socket.kelvin.borrow(), 4000);
         assert!(*off.socket.identity.borrow());
     }
@@ -283,7 +301,12 @@ mod tests {
             }
         }
         let hyprsunset = Hyprsunset { socket: Rejecting };
-        assert!(hyprsunset.set_status(Status::Off).unwrap_err().contains("rejected"));
+        assert!(
+            hyprsunset
+                .set_status(Status::Off)
+                .unwrap_err()
+                .contains("rejected")
+        );
     }
 
     #[test]
@@ -300,7 +323,10 @@ mod tests {
             PathBuf::from("/run/user/1000/hypr/abc_123/.hyprsunset.sock")
         );
         let var = |name: &str| (name == "XDG_RUNTIME_DIR").then(|| "/tmp/rt".to_string());
-        assert_eq!(socket_path(&var), PathBuf::from("/tmp/rt/hypr/.hyprsunset.sock"));
+        assert_eq!(
+            socket_path(&var),
+            PathBuf::from("/tmp/rt/hypr/.hyprsunset.sock")
+        );
     }
 
     #[test]
@@ -318,7 +344,9 @@ mod tests {
                     break;
                 }
                 let request = String::from_utf8_lossy(&buffer[..size]).to_string();
-                stream.write_all(format!("got {}", request).as_bytes()).unwrap();
+                stream
+                    .write_all(format!("got {}", request).as_bytes())
+                    .unwrap();
             }
         });
         let socket = UnixSocket { path: path.clone() };
